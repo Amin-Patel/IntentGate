@@ -36,7 +36,19 @@ If a requirement or generated ruleset uses an excluded or unknown construct, the
 
 ## Port and protocol rules
 
-Ports are integers from 1 to 65535. ICMP rules carry no port. TCP and UDP rules must specify a single destination port. Port ranges are planned and are not in version 0.0.1.
+Ports are integers from 1 to 65535. ICMP rules carry no port, and rules with no protocol (`proto` is `None`) must also carry no port (`dst_port` must be `None`). TCP and UDP rules must specify a single destination port. Port ranges are planned and are not in version 0.0.1.
+
+Protocol domain rule: modeled protocol codes are `0` (`tcp`), `1` (`udp`), and `2` (`icmp`). Packets with any other protocol code are not valid inputs.
+
+## Connection-state semantics
+
+An empty `conn_states` set means no conntrack match is applied. A non-empty `conn_states` set matches if any listed state (`established` or `related`) is true.
+
+A "new connection" is defined as `ct_established` false and `ct_related` false. Intent clauses must use this definition whenever they specify "new."
+
+## Ruleset size limit (0.0.1)
+
+To be set in Phase 2.
 
 ## Replay scope
 

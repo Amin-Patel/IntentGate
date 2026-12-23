@@ -58,9 +58,9 @@ IntentGate turns plain-English network security requirements into `nftables` rul
 
 ### 4. Semantic verification
 - **Input:** Confirmed `IntentClause` list and candidate `Ruleset`.
-- **Output:** Verified result or a counterexample packet failing intent.
+- **Output:** One of three statuses: `PASS` (all clauses hold for all valid packets), `COUNTEREXAMPLE` (a concrete packet violating a clause), or `UNKNOWN` (solver timeout or unknown result). `UNKNOWN` is treated as a failure in every caller.
 - **Module:** `src/intentgate/verifier/`
-- **Failure behavior:** Any solver error, unknown result, or timeout halts or triggers repair; never treated as valid.
+- **Failure behavior:** Any solver error, `UNKNOWN` result, or timeout halts or triggers repair; never treated as `PASS`.
 - **Status:** Planned.
 
 ### 5. Repair loop
@@ -135,7 +135,7 @@ All LLM output and Zeek `conn.log` contents are untrusted. The Z3 verifier resul
 | Parameter | Value | Notes |
 | --- | --- | --- |
 | Repair attempts | 5 | Maximum counterexample repair iterations (configurable) |
-| Solver timeout | Placeholder (e.g., 10 seconds) | Set in Phase 2; timeout counts as failure |
+| Solver timeout | Placeholder. Spike used 1 ms on a stress case only. Set in Phase 2 from measurements. | Timeout returns `UNKNOWN` and counts as failure |
 | Rollback timer | 90 seconds | Default revert window on `apply` |
 | LLM request timeout | Placeholder | Set in Phase 2; timeout halts generation |
 

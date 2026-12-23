@@ -25,10 +25,11 @@
 
 ### 3. Verifier correctness
 - **Question:** Does the Z3 verifier accept compliant rulesets and reject buggy ones?
-- **Method:** Evaluate the verifier on hand-made rulesets with known first-match behavior.
+- **Method:** Evaluate the verifier on hand-made rulesets with known first-match behavior. Also run a solver-based differential test (Planned): for `COUNTEREXAMPLE` results, the reference evaluator must confirm the returned packet violates the clause; for `PASS` results, random valid packets must not violate the clause.
 - **Input:** Curated compliant rulesets and intentionally flawed rulesets (shadowed rules, wrong ports, wrong default policy).
 - **Output:** Confusion matrix (true positives, true negatives, false positives, false negatives).
 - **Failure reporting:** Document every misclassified ruleset and encoder gap.
+- **Note:** A substitution-based differential test (substituting concrete packets into the encoded Z3 expression) checks encoding equivalence only, not full solver clause checking.
 
 ### 4. Replay accuracy
 - **Question:** Does Zeek `conn.log` replay flag actual breakage and unexpected allows?
