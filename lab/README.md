@@ -5,9 +5,10 @@
 
 ## Requirements
 
-- Ubuntu Server 22.04 or 24.04 LTS (inside a VM)
+- Ubuntu 22.04/24.04 LTS or Kali Linux (Debian-based)
 - 4 GB RAM minimum (8 GB recommended)
 - `nftables`
+- `netcat-openbsd` (on Kali, replace the default `netcat-traditional` with `netcat-openbsd`, because the `-k` flag is required)
 - Python 3.11 or newer
 - `tcpdump`
 - Zeek (follow the official install instructions at [zeek.org](https://docs.zeek.org/en/master/install.html))
@@ -62,11 +63,41 @@ All `sudo` commands below run inside the Ubuntu VM only.
    ```bash
    sudo ip netns exec server nft -c -f lab/test_ruleset.nft
    ```
-3. **Block test:** Load [test_ruleset.nft](test_ruleset.nft) inside `server` only, then confirm an unallowed port (such as TCP port 80) is dropped while `443` is accepted.
-   ```bash
-   sudo ip netns exec server nft -f lab/test_ruleset.nft
-   sudo ip netns exec client nc -zv -w 2 10.0.0.3 80
-   ```
+3. **Block test:** Verify that an unallowed port (TCP port 80) works before applying the ruleset and times out once the drop policy is active.
+
+   > [!NOTE]
+   > On Kali Linux, replace the default `netcat` with `netcat-openbsd` (`sudo apt install netcat-openbsd`), because the `-k` flag is required.
+
+   - Flush the `server` ruleset and confirm it is empty:
+     ```bash
+     sudo ip netns exec server nft flush ruleset
+     sudo ip netns exec server nft list ruleset
+     ```
+   - **Terminal 1:** Start a TCP listener in the `server` namespace:
+     ```bash
+     sudo ip netns exec server nc -lk 80
+     ```
+   - **Terminal 2:** Confirm the listener is bound on port 80:
+     ```bash
+     sudo ip netns exec server ss -ltn | grep ':80'
+     ```
+   - Run a baseline connection from `client` (expect success):
+     ```bash
+     sudo ip netns exec client nc -zv -w 2 10.0.0.3 80
+     ```
+   - Load the test ruleset and list it to confirm it is active:
+     ```bash
+     sudo ip netns exec server nft -f /tmp/test.nft
+     sudo ip netns exec server nft list ruleset
+     ```
+   - Repeat the connection from `client` (expect a timeout, because the `drop` policy discards packets silently):
+     ```bash
+     sudo ip netns exec client nc -zv -w 2 10.0.0.3 80
+     ```
+   - Stop the listener in Terminal 1 (`Ctrl+C`) and flush the `server` ruleset:
+     ```bash
+     sudo ip netns exec server nft flush ruleset
+     ```
 
 ## Teardown
 
@@ -89,10 +120,10 @@ sudo ip netns del server
 
 ## Versions tested
 
-| Component | Version |
+| Component | Version / Status |
 | --- | --- |
-| Ubuntu VM OS | `<placeholder>` |
-| `nftables` | `<placeholder>` |
+| Kali Linux | `<from cat /etc/os-release>`, `<from nft --version>` — Lab checkpoints passed. |
+| Ubuntu Server | Not yet tested. |
 | Zeek | `<placeholder>` |
 | Python | `<placeholder>` |
 
